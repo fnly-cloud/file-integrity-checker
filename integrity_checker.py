@@ -4,7 +4,7 @@ import json #for reading and writing JSON files
 import os
 import time
 
-baseline = ""
+baseline_hashes = ""
 
 def calculate_sha256(file_path: Path) -> str:
     file_contents = file_path.read_bytes() #read the file contents as bytes
@@ -15,31 +15,40 @@ def calculate_sha256(file_path: Path) -> str:
 project_folder = Path(__file__).resolve().parent #get the path to the project folder
 test_folder = project_folder / "test_files" #get the path to the test files folder
 
-hashes = {}
+current_hashes = {}
 
 def store_hash():
-    for file_path in test_folder.iterdir():
+    current_hashes.clear() #removes any old entries in the dictionary
+
+    for file_path in test_folder.iterdir(): #iterates through files in test_folder directory
         if file_path.is_file():
-            hashes[file_path.name] = calculate_sha256(file_path) #store the file name and its SHA256 hash in the dictionary
+            current_hashes[file_path.name] = calculate_sha256(file_path) #store the file name and its SHA256 hash in the dictionary
 
 def store_baseline():
     with open(project_folder / "baseline.json", "w") as f:
-        json.dump(hashes, f, indent=4)
+        json.dump(current_hashes, f, indent=4)
 
 def read_baseline():
-    global baseline
+    global baseline_hashes
     with open(project_folder / "baseline.json", "r") as f:
-        baseline = json.load(f)
-        return baseline
+        baseline_hashes = json.load(f)
+        return baseline_hashes
 
 #Compare baseline against current hashes
 def compare():
-    global baseline
-    for filename in hashes:
-        if hashes[filename] != baseline[filename]:
-            print(f"{filename}: MODIFIED")
+    #check existing files for additions and modifications
+    for filename in current_hashes: 
+        if filename not in baseline_hashes: 
+            print(f"{filename} NEW")
+        elif current_hashes[filename] != baseline_hashes[filename]: 
+            print(f"{filename} MODIFIED")
         else:
-            print(f"{filename}: UNCHANGED")
+            print(f"{filename} UNCHANGED") 
+
+    #deleted files will only exist in the baseline
+    for filename in baseline_hashes:
+        if filename not in current_hashes: 
+            print(f"{filename} DELETED")
 
 #Gets current hashes and compares them against baseline
 def check_for_changes():
