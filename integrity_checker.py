@@ -58,13 +58,29 @@ def check_for_changes():
 
     menu()
 
-#Gets current hashes and writes them onto baseline
+#Gets current hashes and writes them onto or creates baseline 
 def change_baseline():
+    baseline_exists = (project_folder / "baseline.json").exists()
+
+    #Confirm before overwriting an existing baseline
+    if baseline_exists:
+        answer = input("Are you sure? (y/n): ").strip().lower()
+        if answer not in ("y", "yes"):
+            print("Baseline update cancelled")
+            return menu()
+
     store_hash()
-    read_baseline()
     store_baseline()
-    print("Baseline Changed")
-    menu()
+
+    if baseline_exists:
+        print("Baseline successfully updated")
+    else:
+        print("Baseline successfully created")
+        
+    menu()    
+
+    
+    
 
 def menu_reset():
     pass
