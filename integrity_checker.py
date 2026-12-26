@@ -1,10 +1,7 @@
 import hashlib #hashing algorithms
 from pathlib import Path #help with file paths
 import json #for reading and writing JSON files
-import os
-import time
 
-baseline_hashes = ""
 
 def calculate_sha256(file_path: Path) -> str:
     file_contents = file_path.read_bytes() #read the file contents as bytes
@@ -29,13 +26,22 @@ def store_baseline():
         json.dump(current_hashes, f, indent=4)
 
 def read_baseline():
-    global baseline_hashes
-    with open(project_folder / "baseline.json", "r") as f:
-        baseline_hashes = json.load(f)
-        return baseline_hashes
+    #errors need to be handled differently
+    try:
+        with open(project_folder / "baseline.json", "r") as f:
+            return json.load(f)
+
+    except FileNotFoundError:
+        print("Baseline not found. Please create one first")
+        return None
+
+    except json.JSONDecodeError:
+        print("Baseline is corrupted or invalid.")
+        return None
+    
 
 #Compare baseline against current hashes
-def compare():
+def compare(baseline_hashes):
     #check existing files for additions and modifications
     for filename in current_hashes: 
         if filename not in baseline_hashes: 
@@ -50,12 +56,16 @@ def compare():
         if filename not in current_hashes: 
             print(f"{filename} DELETED")
 
-#Gets current hashes and compares them against baseline
+#Compare current file hashes against the stored baseline
 def check_for_changes():
-    store_hash()
-    read_baseline()
-    compare()
+    baseline_hashes = read_baseline()
 
+    #stop the comparison if the baseline could not be loaded
+    if baseline_hashes is None:
+        return
+
+    store_hash()
+    compare(baseline_hashes)
     
 
 #Gets current hashes and writes them onto or creates baseline 
