@@ -56,7 +56,7 @@ def check_for_changes():
     read_baseline()
     compare()
 
-    menu()
+    
 
 #Gets current hashes and writes them onto or creates baseline 
 def change_baseline():
@@ -67,7 +67,7 @@ def change_baseline():
         answer = input("Are you sure? (y/n): ").strip().lower()
         if answer not in ("y", "yes"):
             print("Baseline update cancelled")
-            return menu()
+            return
 
     store_hash()
     store_baseline()
@@ -77,23 +77,32 @@ def change_baseline():
     else:
         print("Baseline successfully created")
         
-    menu()    
-
     
-    
-
-def menu_reset():
-    pass
 
 #Displays the menu used to run the different functions
 def menu():
-    answer = int(input("Enter [1] to check for changes or enter [2] to change the baseline\nInput: "))
-    if answer == 1:
-        check_for_changes()
-    elif answer == 2:
-        change_baseline()
-    else:
-        print("You must enter [1] or [2]")
-        menu()
+    while True:
+        print("""
+============================
+   FILE INTEGRITY CHECKER
+============================
+[1] Check for changes
+[2] Create or update baseline
+[3] Exit
+""")
+        answer = input("Select an option: ").strip()
+
+        if answer == "1":
+            check_for_changes()
+        elif answer == "2":
+            change_baseline()
+        elif answer == "3":
+            print("Exiting.")
+            break
+        else:
+            print("Invalid input. Please enter one of the options shown.")
+
+
+
 
 menu()
