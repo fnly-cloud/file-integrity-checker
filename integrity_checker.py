@@ -13,7 +13,7 @@ project_folder = Path(__file__).resolve().parent #get the path to the project fo
 test_folder = project_folder / "test_files" #get the path to the test files folder
 
 
-def store_hash():
+def scan_files():
     current_hashes = {}
 
     try:
@@ -31,13 +31,21 @@ def store_hash():
         return None
 
 
-def store_baseline(current_hashes):
-    with open(project_folder / "baseline.json", "w") as f:
-        json.dump(current_hashes, f, indent=4)
+# Saves current file hashes to the baseline
+def save_baseline(current_hashes):
+    try:
+        with open(project_folder / "baseline.json", "w") as f:
+            json.dump(current_hashes, f, indent=4)
+        return True
+
+    except OSError as error:
+        print(f"Failed to save baseline: {error}")
+        return False
 
 
-def read_baseline():
-    #errors need to be handled differently
+# Loads baseline so it can be accessed
+def load_baseline():
+    # Errors need to be handled differently
     try:
         with open(project_folder / "baseline.json", "r") as f:
             return json.load(f)
@@ -51,14 +59,14 @@ def read_baseline():
         return None
     
 
-#Compare baseline against current hashes
-def compare(baseline_hashes, current_hashes):
-    #check
+# Compare baseline against current hashes
+def compare_hashes(baseline_hashes, current_hashes):
+    # Check for files in baseline and test folder
     if not baseline_hashes and not current_hashes:
         print("No files to compare.")
         return
 
-    #check existing files for additions and modifications
+    # Check existing files for additions and modifications
     for filename in current_hashes: 
         if filename not in baseline_hashes: 
             print(f"{filename} NEW")
@@ -67,47 +75,49 @@ def compare(baseline_hashes, current_hashes):
         else:
             print(f"{filename} UNCHANGED") 
 
-    #deleted files will only exist in the baseline
+    # Deleted files will only exist in the baseline
     for filename in baseline_hashes:
         if filename not in current_hashes: 
             print(f"{filename} DELETED")
 
 
-#Compare current file hashes against the stored baseline
+# Compare current file hashes against the stored baseline
 def check_for_changes():
-    baseline_hashes = read_baseline()
+    baseline_hashes = load_baseline()
 
-    #stop the comparison if the baseline could not be loaded
+    # Stop the comparison if the baseline could not be loaded
     if baseline_hashes is None:
         return
 
-    current_hashes = store_hash()
+    current_hashes = scan_files()
 
-    #stop if the file scan failed
+    # Stop if the file scan failed
     if current_hashes is None:
         return
 
-    compare(baseline_hashes, current_hashes)
+    compare_hashes(baseline_hashes, current_hashes)
     
 
-#Create or update the baseline using current file hashes 
+# Create or update the baseline using current file hashes 
 def change_baseline():
     baseline_exists = (project_folder / "baseline.json").exists()
 
-    #Confirm before overwriting an existing baseline
+    # Confirm before overwriting an existing baseline
     if baseline_exists:
         answer = input("Are you sure? (y/n): ").strip().lower()
         if answer not in ("y", "yes"):
             print("Baseline update cancelled")
             return
 
-    current_hashes = store_hash()
+    current_hashes = scan_files()
 
-    #Prevent an incomplete scan from overwriting the baseline
+    # Prevent an incomplete scan from overwriting the baseline
     if current_hashes is None:
         return
-
-    store_baseline(current_hashes)
+    
+    # Stop if the baseline could not be saved
+    if not save_baseline(current_hashes):
+        return
 
     if baseline_exists:
         print("Baseline successfully updated")
@@ -115,7 +125,7 @@ def change_baseline():
         print("Baseline successfully created")
         
 
-#Displays the menu used to run the different functions
+# Displays the menu used to run the different functions
 def menu():
     while True:
         print("""
