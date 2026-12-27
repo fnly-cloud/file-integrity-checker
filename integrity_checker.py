@@ -33,19 +33,34 @@ def scan_files():
 
 # Saves current file hashes to the baseline
 def save_baseline(current_hashes):
+    baseline_file = project_folder / "baseline.json"
+    temporary_file = project_folder / "baseline.tmp"
+
+    # Write to a temporary file to protect the existing baseline
     try:
-        with open(project_folder / "baseline.json", "w") as f:
+        with open(temporary_file, "w") as f:
             json.dump(current_hashes, f, indent=4)
+
+        temporary_file.replace(baseline_file)
+        
         return True
 
     except OSError as error:
         print(f"Failed to save baseline: {error}")
         return False
 
+    # Delete temp file after it has been used
+    finally:
+        try:
+            temporary_file.unlink(missing_ok=True)
 
-# Loads baseline so it can be accessed
+        except OSError as error:
+            print(f"Failed to remove temporary file: {error}")
+        
+
+
+# Load stored file hashes from the JSON baseline
 def load_baseline():
-    # Errors need to be handled differently
     try:
         with open(project_folder / "baseline.json", "r") as f:
             return json.load(f)
@@ -151,4 +166,5 @@ def menu():
 
 
 
-menu()
+if __name__ == "__main__":
+    menu()
