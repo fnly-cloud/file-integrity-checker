@@ -12,18 +12,29 @@ def calculate_sha256(file_path: Path) -> str:
 project_folder = Path(__file__).resolve().parent #get the path to the project folder
 test_folder = project_folder / "test_files" #get the path to the test files folder
 
-current_hashes = {}
 
 def store_hash():
-    current_hashes.clear() #removes any old entries in the dictionary
+    current_hashes = {}
 
-    for file_path in test_folder.iterdir(): #iterates through files in test_folder directory
-        if file_path.is_file():
-            current_hashes[file_path.name] = calculate_sha256(file_path) #store the file name and its SHA256 hash in the dictionary
+    try:
+        for file_path in test_folder.iterdir():
+            if file_path.is_file():
+                current_hashes[file_path.name] = calculate_sha256(file_path)
+        return current_hashes
 
-def store_baseline():
+    except FileNotFoundError as error:
+        print(f"File or directory not found: {error.filename}")
+        return None
+
+    except PermissionError as error:
+        print(f"Permission denied: {error.filename}")
+        return None
+
+
+def store_baseline(current_hashes):
     with open(project_folder / "baseline.json", "w") as f:
         json.dump(current_hashes, f, indent=4)
+
 
 def read_baseline():
     #errors need to be handled differently
@@ -41,7 +52,12 @@ def read_baseline():
     
 
 #Compare baseline against current hashes
-def compare(baseline_hashes):
+def compare(baseline_hashes, current_hashes):
+    #check
+    if not baseline_hashes and not current_hashes:
+        print("No files to compare.")
+        return
+
     #check existing files for additions and modifications
     for filename in current_hashes: 
         if filename not in baseline_hashes: 
@@ -56,6 +72,7 @@ def compare(baseline_hashes):
         if filename not in current_hashes: 
             print(f"{filename} DELETED")
 
+
 #Compare current file hashes against the stored baseline
 def check_for_changes():
     baseline_hashes = read_baseline()
@@ -64,11 +81,16 @@ def check_for_changes():
     if baseline_hashes is None:
         return
 
-    store_hash()
-    compare(baseline_hashes)
+    current_hashes = store_hash()
+
+    #stop if the file scan failed
+    if current_hashes is None:
+        return
+
+    compare(baseline_hashes, current_hashes)
     
 
-#Gets current hashes and writes them onto or creates baseline 
+#Create or update the baseline using current file hashes 
 def change_baseline():
     baseline_exists = (project_folder / "baseline.json").exists()
 
@@ -79,15 +101,19 @@ def change_baseline():
             print("Baseline update cancelled")
             return
 
-    store_hash()
-    store_baseline()
+    current_hashes = store_hash()
+
+    #Prevent an incomplete scan from overwriting the baseline
+    if current_hashes is None:
+        return
+
+    store_baseline(current_hashes)
 
     if baseline_exists:
         print("Baseline successfully updated")
     else:
         print("Baseline successfully created")
         
-    
 
 #Displays the menu used to run the different functions
 def menu():
