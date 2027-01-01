@@ -63,7 +63,13 @@ def save_baseline(current_hashes):
 def load_baseline():
     try:
         with open(project_folder / "baseline.json", "r") as f:
-            return json.load(f)
+            baseline_hashes = json.load(f)
+
+        if not validate_baseline(baseline_hashes):
+            print("Invalid baseline data structure")
+            return None
+
+        return baseline_hashes
 
     except FileNotFoundError:
         print("Baseline not found. Please create one first")
@@ -71,6 +77,10 @@ def load_baseline():
 
     except json.JSONDecodeError:
         print("Baseline is corrupted or invalid.")
+        return None
+
+    except OSError:
+        print("OS error")
         return None
     
 
@@ -138,7 +148,26 @@ def change_baseline():
         print("Baseline successfully updated")
     else:
         print("Baseline successfully created")
-        
+
+
+def validate_baseline(baseline_hashes):
+    if not isinstance(baseline_hashes, dict):
+        return False
+
+    for filename, file_hash in baseline_hashes.items():
+        if not isinstance(filename, str) or not filename:
+            return False
+
+        if not isinstance(file_hash, str):
+            return False
+
+        if len(file_hash) != 64:
+            return False
+
+        if not all(character in "0123456789abcdef" for character in file_hash):
+            return False
+    
+    return True
 
 # Displays the menu used to run the different functions
 def menu():
@@ -162,8 +191,6 @@ def menu():
             break
         else:
             print("Invalid input. Please enter one of the options shown.")
-
-
 
 
 if __name__ == "__main__":
